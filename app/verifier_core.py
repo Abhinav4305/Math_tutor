@@ -274,11 +274,14 @@ def _is_zero(expr: sp.Expr, symbols: List[sp.Symbol]) -> Optional[bool]:
         raise
     except Exception:
         pass
-    rng = random.Random(7)  # numeric probe where simplify cannot close the gap
+    # Numeric probe where simplify cannot close the gap. Values are small and positive,
+    # i.e. what Class 10 assumes: positive lengths and ACUTE angles (in radians, 0.1..1.45),
+    # so sqrt(1 - sin^2 A) = cos A counts as true, while (a+b)^2 = a^2 + b^2 still fails.
+    rng = random.Random(7)
     try:
         nonzero = 0
         for _ in range(5):
-            subs = {s: sp.Rational(rng.randint(2, 40), rng.randint(1, 7)) for s in symbols}
+            subs = {s: sp.Rational(rng.randint(10, 145), 100) for s in symbols}
             v = _num(expr.subs(subs))
             if v is None:
                 return None

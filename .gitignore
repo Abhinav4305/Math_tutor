@@ -10,4 +10,5 @@ venv/
 .DS_Store
 # never commit the assignment brief or real student photos
 *.pdf
+!docs/*.pdf
 private/

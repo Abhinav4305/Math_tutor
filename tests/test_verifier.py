@@ -98,6 +98,7 @@ def test_wrong_reference_is_replaced_by_sympy():
     ("identity", "sin^2 A + cos^2 A = 1"),
     ("values", "sqrt(50) = 5sqrt2"),
     ("values", "25% of 80 = 20"),
+    ("identity", "sqrt(1 - sin(A)^2) = cos(A)"),            # true for acute angles (load-test F16)
 ])
 def test_correct_school_lines_are_never_flagged(kind, line):
     r = verify(
