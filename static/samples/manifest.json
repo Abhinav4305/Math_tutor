@@ -1,22 +1,27 @@
 [
   {
     "file": "quadratic_sign_error.jpg",
-    "title": "Quadratic formula: sign slip (good for the 'gets it quickly' demo)"
+    "thumb": "quadratic_sign_error.thumb.jpg",
+    "title": "Quadratic formula (Q3)"
   },
   {
     "file": "ap_nth_term.jpg",
-    "title": "AP nth term: uses a + nd (good for the 'stays confused' demo)"
+    "thumb": "ap_nth_term.thumb.jpg",
+    "title": "10th term of an AP (Q7)"
   },
   {
     "file": "binomial_square.jpg",
-    "title": "(a+b)\u00b2 misconception"
+    "thumb": "binomial_square.thumb.jpg",
+    "title": "Solve (x + 3)\u00b2 = x\u00b2 + 15 (Q2)"
   },
   {
     "file": "lost_root.jpg",
-    "title": "Divides by x and loses a root"
+    "thumb": "lost_root.thumb.jpg",
+    "title": "Solve x\u00b2 = 3x (Q5)"
   },
   {
     "file": "correct_linear.jpg",
-    "title": "A fully correct attempt (the tutor must not invent a mistake)"
+    "thumb": "correct_linear.thumb.jpg",
+    "title": "Solve 2x + 3 = 11 (Q1)"
   }
 ]

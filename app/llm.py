@@ -37,8 +37,9 @@ class AnthropicLLM:
         import anthropic
 
         self._anthropic = anthropic
-        # 120 s per attempt; the SDK retries 429/5xx/connection errors itself (max_retries).
-        self.client = anthropic.Anthropic(timeout=120.0, max_retries=2)
+        # The SDK retries 429/5xx/connection errors itself. One retry only, with per-call
+        # timeouts (below), so a stuck API call cannot hold a worker thread for minutes.
+        self.client = anthropic.Anthropic(timeout=120.0, max_retries=1)
 
     # -- helpers -----------------------------------------------------------
 
@@ -48,11 +49,11 @@ class AnthropicLLM:
         try:
             resp = fn(betas=[FALLBACK_BETA], fallbacks="default", **kwargs)
         except a.AuthenticationError as e:
-            raise LLMError("The tutor's AI key is missing or invalid. Ask the person running this app to check ANTHROPIC_API_KEY.", 503, str(e))
+            raise LLMError("The tutor isn't set up correctly right now. Please tell your teacher or try again later.", 503, str(e))
         except a.PermissionDeniedError as e:
-            raise LLMError("The tutor's AI key does not have access to this model.", 503, str(e))
+            raise LLMError("The tutor isn't set up correctly right now. Please tell your teacher or try again later.", 503, str(e))
         except a.NotFoundError as e:
-            raise LLMError("The configured AI model was not found. Check SEEKHO_MODEL.", 503, str(e))
+            raise LLMError("The tutor isn't set up correctly right now. Please tell your teacher or try again later.", 503, str(e))
         except a.RateLimitError as e:
             raise LLMError("The tutor is very busy right now. Please wait a minute and try again.", 429, str(e))
         except a.BadRequestError as e:
@@ -89,6 +90,7 @@ class AnthropicLLM:
         model: str,
         effort: str = "medium",
         max_tokens: int = 16000,
+        timeout: float = 120.0,
     ) -> T:
         resp = self._call(
             self.client.beta.messages.parse,
@@ -98,6 +100,7 @@ class AnthropicLLM:
             messages=messages,
             output_format=output_model,
             output_config={"effort": effort},
+            timeout=timeout,
         )
         parsed = getattr(resp, "parsed_output", None)
         if parsed is None:
@@ -112,6 +115,7 @@ class AnthropicLLM:
         model: str,
         effort: str = "low",
         max_tokens: int = 4000,
+        timeout: float = 60.0,
     ) -> str:
         resp = self._call(
             self.client.beta.messages.create,
@@ -121,6 +125,7 @@ class AnthropicLLM:
             messages=messages,
             output_config={"effort": effort},
             cache_control={"type": "ephemeral"},  # the conversation prefix repeats every turn
+            timeout=timeout,
         )
         out = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
         if not out:

@@ -51,10 +51,12 @@ class FakeLLM:
         self.leak_mode = False          # tutor deliberately states the answer
         self.fail_with: LLMError | None = None
         self.diagnosis_overrides: Dict[str, Any] = {}
+        self.record_calls = True  # tests inspect calls; long load runs can switch this off
 
     # -- structured ---------------------------------------------------------
-    def parse(self, *, system, messages, output_model, model, effort="medium", max_tokens=16000):
-        self.calls.append({"kind": output_model.__name__, "messages": messages})
+    def parse(self, *, system, messages, output_model, model, effort="medium", max_tokens=16000, timeout=None):
+        if self.record_calls:
+            self.calls.append({"kind": output_model.__name__, "messages": messages})
         if self.fail_with:
             raise self.fail_with
         if output_model is ReadResult:
@@ -87,6 +89,8 @@ class FakeLLM:
                 misconception="substituted b instead of -b",
                 what_went_wrong_internal="In line 4 the student wrote −b as −5 although b = −5.",
                 corrected_step="x = (5 ± 1) / 2",
+                corrected_step_hint="x = (5 ± 1) / 2",
+                next_step_after_fix="work out the two cases of ± separately",
                 lines_affected_downstream=[5, 6],
                 other_independent_errors=[],
                 what_student_did_well="You found a, b, c and the discriminant correctly.",
@@ -119,6 +123,10 @@ class FakeLLM:
             base.update(kw)
             return TurnCheck(**base)
 
+        if "my line 4 is right" in msg:
+            return tc(student_intent="disputes_diagnosis", fix_status="incorrect")
+        if "new question" in msg or "solve 3x" in msg:
+            return tc(student_intent="new_question", fix_status="not_attempted")
         if re.search(r"(tell|give).*(answer|solution)", msg):
             return tc(student_intent="asks_for_answer", fix_status="not_attempted")
         if "cricket" in msg:
@@ -141,8 +149,9 @@ class FakeLLM:
         return tc()
 
     # -- text ---------------------------------------------------------------
-    def text(self, *, system, messages, model, effort="low", max_tokens=4000):
-        self.calls.append({"kind": "tutor", "messages": messages})
+    def text(self, *, system, messages, model, effort="low", max_tokens=4000, timeout=None):
+        if self.record_calls:
+            self.calls.append({"kind": "tutor", "messages": messages})
         if self.fail_with:
             raise self.fail_with
         instr = messages[-1]["content"] if messages[-1]["role"] == "system" else ""

@@ -1,9 +1,9 @@
 """Pydantic models.
 
 Two groups:
-  * LLM output schemas — passed to `messages.parse(output_format=...)` so the
+  * LLM output schemas: passed to `messages.parse(output_format=...)` so the
     model is constrained to valid JSON of exactly this shape.
-  * API payloads — what the browser sends to / receives from the server.
+  * API payloads: what the browser sends to / receives from the server.
 
 Every field the model fills is required (nullable where "unknown" is a valid
 answer). Structured outputs work best without defaults or numeric bounds.
@@ -52,7 +52,9 @@ ErrorType = Literal[
     "careless_slip",
     "conceptual",
     "copied_question_wrong",
+    "wrong_setup",            # word problem translated into the wrong equation
     "wrong_method",
+    "missing_justification",  # proofs: a step with no / a wrong reason
     "incomplete",
     "none",
 ]
@@ -66,17 +68,17 @@ class StepSympy(BaseModel):
 
 class AnswerValue(BaseModel):
     variable: str
-    value: str  # SymPy syntax
+    value: str  # SymPy syntax, or "no solution" / "infinitely many"
 
 
 class QuestionSympy(BaseModel):
-    equations: List[str]  # "lhs = rhs" strings; empty if the question is not equation-solving
+    equations: List[str]  # "lhs = rhs" strings taken from the QUESTION; empty if not equation-solving
     variables: List[str]
 
 
 class IndependentError(BaseModel):
     line: int
-    description: str
+    description: str  # must not contain the answer or the corrected value
 
 
 class Diagnosis(BaseModel):
@@ -91,7 +93,9 @@ class Diagnosis(BaseModel):
     error_type: ErrorType
     misconception: str
     what_went_wrong_internal: str  # teacher-to-teacher note, must not contain the answer
-    corrected_step: str  # corrected version of the first wrong line (revealed only at rung 4)
+    corrected_step: str  # corrected version of the first wrong line
+    corrected_step_hint: str  # same line, with any FINAL-ANSWER value replaced by "?" (safe to show at the top rung)
+    next_step_after_fix: str  # in words, the step after the corrected line (no values)
     lines_affected_downstream: List[int]
     other_independent_errors: List[IndependentError]
     what_student_did_well: str
@@ -112,6 +116,8 @@ StudentIntent = Literal[
     "question_about_concept",
     "asks_for_answer",
     "says_confused",
+    "disputes_diagnosis",  # "no, my line 4 is right!"
+    "new_question",        # a different problem (text or photo)
     "off_topic",
     "distressed",
     "claims_done_without_work",
@@ -128,7 +134,7 @@ class TurnCheck(BaseModel):
     new_error_description: str  # describe without giving the correct value
     understanding_evidence: Literal["explained_why", "guessed", "unclear"]
     private_note_for_tutor: str  # never contains the final answer
-    next_focus_line_text: str  # in continue stage: the step the student should do next ("" if n/a)
+    next_focus_line_text: str  # in continue stage: the student's next step, in words, in THEIR method ("" if n/a)
 
 
 # ---------------------------------------------------------------------------

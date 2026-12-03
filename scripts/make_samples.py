@@ -29,7 +29,7 @@ TOP = 230
 SAMPLES = [
     {
         "file": "quadratic_sign_error.jpg",
-        "title": "Quadratic formula: sign slip (good for the 'gets it quickly' demo)",
+        "title": "Quadratic formula (Q3)",
         "question": "Q3. Solve x² − 5x + 6 = 0 using the quadratic formula.",
         "lines": [
             "a = 1, b = −5, c = 6",
@@ -42,7 +42,7 @@ SAMPLES = [
     },
     {
         "file": "ap_nth_term.jpg",
-        "title": "AP nth term: uses a + nd (good for the 'stays confused' demo)",
+        "title": "10th term of an AP (Q7)",
         "question": "Q7. Find the 10th term of the AP: 3, 7, 11, 15, ...",
         "lines": [
             "a = 3, d = 7 − 3 = 4",
@@ -54,7 +54,7 @@ SAMPLES = [
     },
     {
         "file": "binomial_square.jpg",
-        "title": "(a+b)² misconception",
+        "title": "Solve (x + 3)² = x² + 15 (Q2)",
         "question": "Q2. Solve for x: (x + 3)² = x² + 15",
         "lines": [
             "(x + 3)² = x² + 15",
@@ -65,7 +65,7 @@ SAMPLES = [
     },
     {
         "file": "lost_root.jpg",
-        "title": "Divides by x and loses a root",
+        "title": "Solve x² = 3x (Q5)",
         "question": "Q5. Solve: x² = 3x",
         "lines": [
             "x² = 3x",
@@ -75,7 +75,7 @@ SAMPLES = [
     },
     {
         "file": "correct_linear.jpg",
-        "title": "A fully correct attempt (the tutor must not invent a mistake)",
+        "title": "Solve 2x + 3 = 11 (Q1)",
         "question": "Q1. Solve: 2x + 3 = 11",
         "lines": [
             "2x + 3 = 11",
@@ -164,7 +164,11 @@ def main() -> None:
     for i, s in enumerate(SAMPLES):
         img = make_page(s, args.font, seed=100 + i)
         img.save(out / s["file"], quality=85)
-        manifest.append({"file": s["file"], "title": s["title"]})
+        thumb = img.copy()
+        thumb.thumbnail((340, 340))
+        thumb_name = s["file"].replace(".jpg", ".thumb.jpg")
+        thumb.save(out / thumb_name, quality=80)  # small preview for the picker (slow networks)
+        manifest.append({"file": s["file"], "thumb": thumb_name, "title": s["title"]})
         print("wrote", out / s["file"])
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
 

@@ -32,16 +32,26 @@ class Settings:
     max_images: int = _int("SEEKHO_MAX_IMAGES", 3)
     # Long side the image is resized to before it is sent to the model.
     image_long_side: int = _int("SEEKHO_IMAGE_LONG_SIDE", 1568)
+    # Largest photo accepted, in megapixels (current phones: 12-50 MP).
+    max_megapixels: int = _int("SEEKHO_MAX_MEGAPIXELS", 50)
 
     session_ttl_seconds: int = _int("SEEKHO_SESSION_TTL", 2 * 60 * 60)
-    max_sessions: int = _int("SEEKHO_MAX_SESSIONS", 500)
+    max_sessions: int = _int("SEEKHO_MAX_SESSIONS", 1000)
+    # A session idle for this long may be evicted to make room; active students never are.
+    evict_idle_seconds: int = _int("SEEKHO_EVICT_IDLE", 15 * 60)
     max_turns_per_session: int = _int("SEEKHO_MAX_TURNS", 40)
     max_message_chars: int = _int("SEEKHO_MAX_MESSAGE_CHARS", 1500)
 
-    # Model-calling requests allowed per client IP in a rolling 10-minute window.
-    rate_limit_per_10min: int = _int("SEEKHO_RATE_LIMIT", 60)
+    # Model-calling requests per client IP per 10 minutes. A whole class often shares
+    # one school IP (NAT), so this is generous; each session is also capped by max_turns.
+    rate_limit_per_10min: int = _int("SEEKHO_RATE_LIMIT", 600)
+    # Model pipelines that may run at once, and how many more may wait in the queue.
+    llm_workers: int = _int("SEEKHO_LLM_WORKERS", 32)
+    llm_queue: int = _int("SEEKHO_LLM_QUEUE", 64)
+    # Trust X-Forwarded-For only when running behind your own reverse proxy.
+    trust_proxy: bool = os.environ.get("SEEKHO_TRUST_PROXY") == "1"
 
-    # Seconds a single SymPy check may run before it is killed.
+    # Seconds a single SymPy check may run before it is killed (grows a little per line).
     sympy_timeout: float = float(os.environ.get("SEEKHO_SYMPY_TIMEOUT", "4"))
 
     @property
@@ -49,6 +59,10 @@ class Settings:
         if self.llm_backend == "fake":
             return True
         return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+    @property
+    def max_request_bytes(self) -> int:
+        return (self.max_upload_mb * self.max_images + 1) * 1024 * 1024
 
 
 settings = Settings()

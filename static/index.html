@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Seekho Maths Tutor</title>
-  <!-- KaTeX 0.16.11 (MIT), bundled locally so maths renders even where CDNs are blocked -->
-  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css" />
-  <script defer src="/static/vendor/katex/katex.min.js"></script>
-  <script defer src="/static/vendor/katex/contrib/auto-render.min.js"></script>
   <link rel="stylesheet" href="/static/styles.css" />
+  <!-- KaTeX 0.16.11 (MIT) is bundled locally and loaded by app.js AFTER the page is usable,
+       so a slow network never blocks the upload buttons. -->
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css" />
   <script defer src="/static/app.js"></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">✎</span>
@@ -25,33 +25,29 @@
       <select id="language">
         <option value="english">English</option>
         <option value="hinglish">Hinglish</option>
-        <option value="hindi">हिंदी</option>
+        <option value="hindi" lang="hi">हिंदी</option>
       </select>
     </label>
   </header>
 
-  <div id="banner" class="banner" hidden></div>
+  <div id="banner" class="banner" role="status" hidden></div>
   <div id="toast" class="toast" role="alert" hidden></div>
 
-  <main>
+  <main id="main">
     <!-- 1. Upload -->
-    <section id="screen-upload" class="screen card">
-      <h2>Show me your working</h2>
+    <section id="screen-upload" class="screen card" aria-labelledby="h-upload">
+      <h2 id="h-upload" tabindex="-1">Show me your working</h2>
       <p class="muted">Take a photo of the question and your attempt. You can add up to 3 photos (for example, the question on one page and your working on another).</p>
       <div class="upload-actions">
-        <label class="btn primary">
-          📷 Take a photo
-          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
-        </label>
-        <label class="btn">
-          🖼️ Choose from gallery
-          <input id="file-input" type="file" accept="image/*,.heic,.heif" multiple hidden />
-        </label>
+        <button id="btn-camera" class="btn primary" type="button">📷 Take a photo</button>
+        <button id="btn-gallery" class="btn" type="button">🖼️ Choose from gallery</button>
+        <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
+        <input id="file-input" type="file" accept="image/*,.heic,.heif" multiple hidden />
       </div>
       <div id="dropzone" class="dropzone">or drop photos here</div>
-      <div id="previews" class="previews"></div>
+      <div id="previews" class="previews" aria-live="polite"></div>
       <div class="row end">
-        <button id="btn-read" class="btn primary" disabled>Read my work →</button>
+        <button id="btn-read" class="btn primary" type="button" disabled>Read my work →</button>
       </div>
       <details class="samples">
         <summary>No photo handy? Try a sample notebook page</summary>
@@ -60,64 +56,71 @@
     </section>
 
     <!-- 2. Busy -->
-    <section id="screen-busy" class="screen card center" hidden>
+    <section id="screen-busy" class="screen card center" aria-labelledby="busy-title" hidden>
       <div class="spinner" aria-hidden="true"></div>
-      <h2 id="busy-title">Reading your work…</h2>
-      <p id="busy-step" class="muted"></p>
+      <h2 id="busy-title" tabindex="-1">Reading your work…</h2>
+      <p id="busy-step" class="muted" aria-live="polite"></p>
+      <button id="btn-cancel" class="btn ghost small" type="button">Cancel</button>
     </section>
 
     <!-- 3. Confirm transcript -->
-    <section id="screen-confirm" class="screen" hidden>
+    <section id="screen-confirm" class="screen" aria-labelledby="h-confirm" hidden>
       <div class="split">
-        <div class="card photo-card">
-          <div id="confirm-photos" class="photos"></div>
-        </div>
         <div class="card">
-          <h2>Is this what you wrote?</h2>
+          <h2 id="h-confirm" tabindex="-1">Is this what you wrote?</h2>
           <p class="muted">I copy your working exactly, mistakes included. Fix anything I misread, then I'll check it. <strong>Don't correct your maths here</strong>, only my reading.</p>
           <div id="read-notes"></div>
           <label class="field-label" for="problem">Question</label>
           <textarea id="problem" rows="3" maxlength="2000"></textarea>
-          <div class="field-label">Your working, line by line</div>
-          <ol id="line-editor" class="line-editor"></ol>
-          <button id="btn-add-line" class="btn small">+ Add a line</button>
+          <div class="field-label" id="lines-label">Your working, line by line</div>
+          <ol id="line-editor" class="line-editor" aria-labelledby="lines-label"></ol>
+          <button id="btn-add-line" class="btn small" type="button">+ Add a line</button>
           <div class="row end">
-            <button id="btn-restart-1" class="btn ghost">Start over</button>
-            <button id="btn-confirm" class="btn primary">Yes, check my work →</button>
+            <button id="btn-restart-1" class="btn ghost" type="button">Start over</button>
+            <button id="btn-confirm" class="btn primary" type="button">Yes, check my work →</button>
           </div>
+        </div>
+        <div class="card photo-card">
+          <div id="confirm-photos" class="photos"></div>
         </div>
       </div>
     </section>
 
     <!-- 4. Tutor -->
-    <section id="screen-tutor" class="screen" hidden>
-      <div class="split">
-        <div class="card photo-card">
-          <div id="tutor-photos" class="photos"></div>
-          <div id="diag-badges" class="badges"></div>
-          <ol id="transcript" class="transcript"></ol>
-          <div id="did-well" class="did-well" hidden></div>
-        </div>
+    <section id="screen-tutor" class="screen" aria-labelledby="h-tutor" hidden>
+      <div class="split tutor-split">
         <div class="card chat-card">
-          <div id="ladder" class="ladder" aria-label="Hint level"></div>
-          <div id="chat" class="chat" aria-live="polite"></div>
+          <h2 id="h-tutor" class="sr-only" tabindex="-1">Your tutor</h2>
+          <div id="ladder" class="ladder" role="list" aria-label="How much help so far"></div>
+          <div id="chat" class="chat" aria-live="polite" aria-label="Conversation with the tutor"></div>
           <div id="takeaway" class="takeaway" hidden></div>
+          <div id="expired" class="note warn" hidden>
+            This session has ended (it expired or the server restarted).
+            <button id="btn-expired" class="btn small primary" type="button">Start again</button>
+          </div>
           <div id="quick" class="quick">
-            <button class="chip" data-text="I don't understand.">I don't understand</button>
-            <button class="chip" data-text="Can you give me a hint?">Give me a hint</button>
-            <button class="chip" data-text="Why is that?">Why?</button>
+            <button class="chip" type="button" data-text="I don't understand.">I don't understand</button>
+            <button class="chip" type="button" data-text="Can you give me a hint?">Give me a hint</button>
+            <button class="chip" type="button" data-text="Why is that?">Why?</button>
           </div>
           <form id="composer" class="composer">
-            <label class="attach" title="Attach a photo of your new working">
-              📎<input id="reply-image" type="file" accept="image/*,.heic,.heif" hidden />
-            </label>
+            <button id="btn-attach" class="attach" type="button" aria-label="Attach a photo of your new working" title="Attach a photo of your new working">📎</button>
+            <input id="reply-image" type="file" accept="image/*,.heic,.heif" hidden />
+            <label for="reply" class="sr-only">Your reply</label>
             <textarea id="reply" rows="2" maxlength="1500" placeholder="Type your answer or your corrected line… (e.g. x = (5 + 1)/2)"></textarea>
             <button id="btn-send" class="btn primary" type="submit">Send</button>
           </form>
           <div id="attach-name" class="muted small" hidden></div>
           <div class="row end">
-            <button id="btn-restart-2" class="btn ghost small">New question</button>
+            <button id="btn-edit" class="btn ghost small" type="button" title="Fix something I misread">✎ Edit what I wrote</button>
+            <button id="btn-restart-2" class="btn ghost small" type="button">New question</button>
           </div>
+        </div>
+        <div class="card photo-card">
+          <div id="tutor-photos" class="photos"></div>
+          <div id="diag-badges" class="badges"></div>
+          <ol id="transcript" class="transcript" aria-label="Your working"></ol>
+          <div id="did-well" class="did-well" hidden></div>
         </div>
       </div>
     </section>

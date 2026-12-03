@@ -78,3 +78,83 @@ def test_done_stage_is_terminal():
     st = TutorState(stage="done")
     st, move, _ = decide(st, chk(), None)
     assert move == "FOLLOWUP"
+
+
+# ---- regressions from the stress test -------------------------------------
+
+
+def test_textbook_answer_alone_does_not_finish_the_problem():
+    # F11: typing the final answer without fixing the flagged line -> explain back first
+    st, move, _ = decide(fixing(), chk(fix_status="not_attempted", reached_final_answer=True), True)
+    assert (st.stage, move) == ("explain_back", "EXPLAIN_BACK")
+    st, move, _ = decide(st, chk(student_intent="explanation", fix_status="correct", understanding_evidence="explained_why"), None)
+    assert (st.stage, move) == ("done", "DONE")
+
+
+def test_checker_alone_cannot_finish_with_a_wrong_fix():
+    # F12: reached_final_answer from the checker but SymPy unsure and fix incorrect -> not done
+    st, move, _ = decide(fixing(), chk(fix_status="incorrect", reached_final_answer=True), None)
+    assert st.stage != "done"
+
+
+def test_confused_student_eventually_gets_a_worked_solution():
+    # F13: no infinite SHOW_NEXT_STEP loop
+    st = fixing()
+    moves = []
+    for _ in range(14):
+        st, move, _ = decide(st, chk(student_intent="says_confused", fix_status="not_attempted"), None)
+        moves.append(move)
+        if st.stage == "done":
+            break
+    assert moves[-1] == "WORKED_SOLUTION" and st.stage == "done" and st.solved_by_student is False
+    assert moves.count("SHOW_NEXT_STEP") <= 2
+
+
+def test_explain_back_notices_a_new_error():
+    # F22
+    st = TutorState(stage="explain_back", focus_line=4)
+    st, move, _ = decide(st, chk(new_error_introduced=True, new_error_description="sign"), None)
+    assert (st.stage, move) == ("fixing", "LOCATE")
+
+
+def test_step_shown_ever_survives_a_new_error():
+    # F15: re-quoting the already revealed line must stay allowed
+    st = fixing()
+    for _ in range(4):
+        st, move, _ = decide(st, chk(student_intent="says_confused", fix_status="not_attempted"), None)
+    assert move == "SHOW_STEP" and st.step_shown_ever
+    st, move, _ = decide(st, chk(new_error_introduced=True, new_error_description="arithmetic"), None)
+    assert st.step_shown_ever and not st.step_revealed
+
+
+def test_concept_question_at_high_rung_gets_concept():
+    # F23
+    st = fixing()
+    st.rung = 3
+    st, move, _ = decide(st, chk(student_intent="question_about_concept", fix_status="not_attempted"), None)
+    assert move == "CONCEPT"
+
+
+def test_dispute_is_discussed_not_escalated_and_acknowledged_when_right():
+    st, move, _ = decide(fixing(), chk(student_intent="disputes_diagnosis", fix_status="incorrect"), None)
+    assert (move, st.rung) == ("DISCUSS_DISPUTE", 0)
+    st, move, _ = decide(fixing(), chk(student_intent="disputes_diagnosis", fix_status="correct"), None)
+    assert (move, st.stage) == ("ACKNOWLEDGE", "continue")
+
+
+def test_new_question_does_not_escalate():
+    st, move, _ = decide(fixing(), chk(student_intent="new_question", fix_status="not_attempted"), None)
+    assert (move, st.rung) == ("NEW_QUESTION", 0)
+
+
+def test_pending_independent_error_is_handled_after_the_first():
+    st = fixing()
+    st.pending_errors = [{"line": 6, "description": "arithmetic slip"}]
+    st, move, _ = decide(st, chk(fix_status="correct", understanding_evidence="explained_why"), None)
+    assert (st.stage, st.focus_line, move) == ("fixing", 6, "LOCATE")
+
+
+def test_partial_count_resets_on_incorrect():
+    st, _, _ = decide(fixing(), chk(fix_status="partially_correct"), None)
+    st, _, _ = decide(st, chk(fix_status="incorrect"), None)
+    assert st.partial_count == 0
