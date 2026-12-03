@@ -1,0 +1,22 @@
+[
+  {
+    "file": "quadratic_sign_error.jpg",
+    "title": "Quadratic formula: sign slip (good for the 'gets it quickly' demo)"
+  },
+  {
+    "file": "ap_nth_term.jpg",
+    "title": "AP nth term: uses a + nd (good for the 'stays confused' demo)"
+  },
+  {
+    "file": "binomial_square.jpg",
+    "title": "(a+b)\u00b2 misconception"
+  },
+  {
+    "file": "lost_root.jpg",
+    "title": "Divides by x and loses a root"
+  },
+  {
+    "file": "correct_linear.jpg",
+    "title": "A fully correct attempt (the tutor must not invent a mistake)"
+  }
+]

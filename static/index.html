@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Seekho Maths Tutor</title>
+  <!-- KaTeX 0.16.11 (MIT), bundled locally so maths renders even where CDNs are blocked -->
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css" />
+  <script defer src="/static/vendor/katex/katex.min.js"></script>
+  <script defer src="/static/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">✎</span>
+      <div>
+        <h1>Seekho Maths Tutor</h1>
+        <p class="tagline">Find the line where your thinking broke, and fix it yourself.</p>
+      </div>
+    </div>
+    <label class="lang">
+      <span>Reply in</span>
+      <select id="language">
+        <option value="english">English</option>
+        <option value="hinglish">Hinglish</option>
+        <option value="hindi">हिंदी</option>
+      </select>
+    </label>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <main>
+    <!-- 1. Upload -->
+    <section id="screen-upload" class="screen card">
+      <h2>Show me your working</h2>
+      <p class="muted">Take a photo of the question and your attempt. You can add up to 3 photos (for example, the question on one page and your working on another).</p>
+      <div class="upload-actions">
+        <label class="btn primary">
+          📷 Take a photo
+          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
+        </label>
+        <label class="btn">
+          🖼️ Choose from gallery
+          <input id="file-input" type="file" accept="image/*,.heic,.heif" multiple hidden />
+        </label>
+      </div>
+      <div id="dropzone" class="dropzone">or drop photos here</div>
+      <div id="previews" class="previews"></div>
+      <div class="row end">
+        <button id="btn-read" class="btn primary" disabled>Read my work →</button>
+      </div>
+      <details class="samples">
+        <summary>No photo handy? Try a sample notebook page</summary>
+        <div id="sample-list" class="sample-list"></div>
+      </details>
+    </section>
+
+    <!-- 2. Busy -->
+    <section id="screen-busy" class="screen card center" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 id="busy-title">Reading your work…</h2>
+      <p id="busy-step" class="muted"></p>
+    </section>
+
+    <!-- 3. Confirm transcript -->
+    <section id="screen-confirm" class="screen" hidden>
+      <div class="split">
+        <div class="card photo-card">
+          <div id="confirm-photos" class="photos"></div>
+        </div>
+        <div class="card">
+          <h2>Is this what you wrote?</h2>
+          <p class="muted">I copy your working exactly, mistakes included. Fix anything I misread, then I'll check it. <strong>Don't correct your maths here</strong>, only my reading.</p>
+          <div id="read-notes"></div>
+          <label class="field-label" for="problem">Question</label>
+          <textarea id="problem" rows="3" maxlength="2000"></textarea>
+          <div class="field-label">Your working, line by line</div>
+          <ol id="line-editor" class="line-editor"></ol>
+          <button id="btn-add-line" class="btn small">+ Add a line</button>
+          <div class="row end">
+            <button id="btn-restart-1" class="btn ghost">Start over</button>
+            <button id="btn-confirm" class="btn primary">Yes, check my work →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Tutor -->
+    <section id="screen-tutor" class="screen" hidden>
+      <div class="split">
+        <div class="card photo-card">
+          <div id="tutor-photos" class="photos"></div>
+          <div id="diag-badges" class="badges"></div>
+          <ol id="transcript" class="transcript"></ol>
+          <div id="did-well" class="did-well" hidden></div>
+        </div>
+        <div class="card chat-card">
+          <div id="ladder" class="ladder" aria-label="Hint level"></div>
+          <div id="chat" class="chat" aria-live="polite"></div>
+          <div id="takeaway" class="takeaway" hidden></div>
+          <div id="quick" class="quick">
+            <button class="chip" data-text="I don't understand.">I don't understand</button>
+            <button class="chip" data-text="Can you give me a hint?">Give me a hint</button>
+            <button class="chip" data-text="Why is that?">Why?</button>
+          </div>
+          <form id="composer" class="composer">
+            <label class="attach" title="Attach a photo of your new working">
+              📎<input id="reply-image" type="file" accept="image/*,.heic,.heif" hidden />
+            </label>
+            <textarea id="reply" rows="2" maxlength="1500" placeholder="Type your answer or your corrected line… (e.g. x = (5 + 1)/2)"></textarea>
+            <button id="btn-send" class="btn primary" type="submit">Send</button>
+          </form>
+          <div id="attach-name" class="muted small" hidden></div>
+          <div class="row end">
+            <button id="btn-restart-2" class="btn ghost small">New question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot muted small">
+    Photos stay in this server's memory for up to 2 hours and are never saved to disk or used for training. Prototype for a Class 10 maths tutor.
+  </footer>
+</body>
+</html>
