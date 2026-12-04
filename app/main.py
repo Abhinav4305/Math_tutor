@@ -195,7 +195,7 @@ async def security_headers(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/"):
         resp.headers.setdefault("Cache-Control", "no-store")
-    elif path.startswith("/static/vendor/") or path.startswith("/static/samples/"):
+    elif path.startswith("/static/vendor/"):
         resp.headers["Cache-Control"] = "public, max-age=604800"
     elif path.startswith("/static/"):
         resp.headers["Cache-Control"] = "no-cache"

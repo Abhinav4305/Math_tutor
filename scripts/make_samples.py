@@ -1,4 +1,7 @@
-"""Generate sample "notebook photos" for testing and for reviewers without handwriting at hand.
+"""Generate the example "notebook photos" in samples/ (for demos and the automated tests).
+
+The app itself only takes photos uploaded from the student's device; these are
+ordinary images you can upload from samples/ when you have no handwriting at hand.
 
 These are synthetic: a handwriting-style font (Kalam, SIL Open Font License,
 by the Indian Type Foundry) on ruled paper, with jitter, a slight page
@@ -14,7 +17,6 @@ The Kalam font is published on npm as @fontsource/kalam and on Google Fonts.
 from __future__ import annotations
 
 import argparse
-import json
 import random
 import re
 from pathlib import Path
@@ -50,38 +52,6 @@ SAMPLES = [
             "a₁₀ = 3 + 10 × 4",
             "= 3 + 40",
             "= 43",
-        ],
-    },
-    {
-        "file": "binomial_square.jpg",
-        "title": "Solve (x + 3)² = x² + 15 (Q2)",
-        "question": "Q2. Solve for x: (x + 3)² = x² + 15",
-        "lines": [
-            "(x + 3)² = x² + 15",
-            "x² + 9 = x² + 15",
-            "9 = 15",
-            "so no solution",
-        ],
-    },
-    {
-        "file": "lost_root.jpg",
-        "title": "Solve x² = 3x (Q5)",
-        "question": "Q5. Solve: x² = 3x",
-        "lines": [
-            "x² = 3x",
-            "x = 3   (dividing both sides by x)",
-            "so, x = 3",
-        ],
-    },
-    {
-        "file": "correct_linear.jpg",
-        "title": "Solve 2x + 3 = 11 (Q1)",
-        "question": "Q1. Solve: 2x + 3 = 11",
-        "lines": [
-            "2x + 3 = 11",
-            "2x = 11 − 3",
-            "2x = 8",
-            "x = 8/2 = 4",
         ],
     },
 ]
@@ -156,22 +126,14 @@ def make_page(sample: dict, font_path: str, seed: int) -> Image.Image:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--font", required=True, help="Path to a handwriting font (e.g. Kalam .woff/.ttf)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent.parent / "static" / "samples"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent.parent / "samples"))
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    manifest = []
     for i, s in enumerate(SAMPLES):
         img = make_page(s, args.font, seed=100 + i)
         img.save(out / s["file"], quality=85)
-        thumb = img.copy()
-        thumb.thumbnail((340, 340))
-        thumb_name = s["file"].replace(".jpg", ".thumb.jpg")
-        thumb.save(out / thumb_name, quality=80)  # small preview for the picker (slow networks)
-        manifest.append({"file": s["file"], "thumb": thumb_name, "title": s["title"]})
         print("wrote", out / s["file"])
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
-
 
 if __name__ == "__main__":
     main()

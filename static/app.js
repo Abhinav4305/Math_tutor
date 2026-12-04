@@ -173,28 +173,6 @@
     $("btn-read").disabled = state.files.length === 0;
   }
 
-  async function loadSamples() {
-    try {
-      const res = await fetch("/static/samples/manifest.json");
-      if (!res.ok) return;
-      const items = await res.json();
-      const list = $("sample-list");
-      for (const s of items) {
-        const img = el("img", { alt: "", loading: "lazy" });
-        img.src = `/static/samples/${s.thumb || s.file}`;
-        list.append(el("button", {
-          class: "sample", type: "button",
-          onclick: async () => {
-            const blob = await (await fetch(`/static/samples/${s.file}`)).blob();
-            state.files = [new File([blob], s.file, { type: blob.type || "image/jpeg" })];
-            renderPreviews();
-            readWork();
-          },
-        }, [img, el("span", { text: s.title })]));
-      }
-    } catch (_) { /* samples are optional */ }
-  }
-
   async function readWork() {
     if (state.busy || !state.files.length) return;
     state.busy = true;
@@ -682,7 +660,6 @@
         b.hidden = false;
       }
     }).catch(() => {});
-    loadSamples();
     resume();
   }
 

@@ -18,7 +18,7 @@ cp .env.example .env        # then put your Gemini API key in .env (GEMINI_API_K
 python run.py               # http://localhost:8000
 ```
 
-No photo handy? Open **"Try a sample notebook page"** on the first screen.
+The tutor works only from photos uploaded from your device (phone camera or files). No handwriting at hand? Two example notebook photos are in `samples/`: upload one of them like any other photo.
 
 **Gemini free tier limits.** A free AI Studio key allows about 15 requests a minute and 500 a day per model. One photo plus a short conversation uses roughly 8 to 15 requests, so the free tier covers one student at a time and about 40 to 60 problems a day. For a class, enable billing on the Google Cloud project behind the key.
 
@@ -135,8 +135,9 @@ app/
   images.py         upload validation / orientation / resizing
   store.py          in-memory sessions + rate limiter
 run.py              entry point (safe proxy-header handling, .env loading)
-static/             single-page frontend (vanilla JS), bundled KaTeX, sample pages
-scripts/make_samples.py   generates the synthetic notebook photos
+static/             single-page frontend (vanilla JS), bundled KaTeX
+samples/            two example notebook photos to upload for a demo (also used by the tests)
+scripts/make_samples.py   generates the example photos in samples/
 tests/              pytest suite (uses tests/fake_llm.py, a scripted offline stub)
 docs/               stress-test findings and how each was resolved (PDF)
 ```
@@ -149,5 +150,5 @@ docs/               stress-test findings and how each was resolved (PDF)
 - [SymPy](https://www.sympy.org/) (BSD-3): symbolic verification
 - [Pillow](https://python-pillow.org/) (MIT-CMU), [pillow-heif](https://github.com/bigcat88/pillow_heif) (BSD-3): image handling
 - [KaTeX](https://katex.org/) (MIT): maths rendering, bundled in `static/vendor/katex`
-- [Kalam](https://fonts.google.com/specimen/Kalam) font by the Indian Type Foundry (SIL OFL 1.1): used only to generate the sample notebook images
+- [Kalam](https://fonts.google.com/specimen/Kalam) font by the Indian Type Foundry (SIL OFL 1.1): used only to generate the example photos in `samples/`
 - Built with help from AI coding tools.

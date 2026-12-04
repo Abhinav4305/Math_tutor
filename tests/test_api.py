@@ -8,7 +8,7 @@ from app import llm as llm_module
 from app.llm import LLMError
 from tests.fake_llm import FakeLLM
 
-SAMPLE = Path(__file__).resolve().parent.parent / "static" / "samples" / "quadratic_sign_error.jpg"
+SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "quadratic_sign_error.jpg"
 
 
 @pytest.fixture()
