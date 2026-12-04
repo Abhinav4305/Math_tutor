@@ -91,7 +91,10 @@
       <div class="split tutor-split">
         <div class="card chat-card">
           <h2 id="h-tutor" class="sr-only" tabindex="-1">Your tutor</h2>
-          <div id="ladder" class="ladder" role="list" aria-label="How much help so far"></div>
+          <div id="ladder-wrap" class="ladder-wrap">
+            <div class="ladder-label">Hint level <span class="muted">(how much help the tutor has given; it moves on its own)</span></div>
+            <div id="ladder" class="ladder" role="list" aria-label="How much help so far"></div>
+          </div>
           <div id="chat" class="chat" aria-live="polite" aria-label="Conversation with the tutor"></div>
           <div id="takeaway" class="takeaway" hidden></div>
           <div id="expired" class="note warn" hidden>

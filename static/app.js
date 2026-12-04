@@ -13,6 +13,13 @@
   const MAX_FILES = 3;
   const MAX_UPLOAD = 10 * 1024 * 1024;
   const LADDER = ["Locate", "Focus", "Concept", "Example", "Show step"];
+  const LADDER_HINT = [
+    "Points at the line to re-check",
+    "Asks about the exact step or rule",
+    "Explains the idea behind it",
+    "Works a similar example",
+    "Shows the corrected line",
+  ];
   const STORE_KEY = "seekho.session";
   const IS_TOUCH = window.matchMedia("(pointer: coarse)").matches;
 
@@ -477,11 +484,11 @@
       if (finished) cls += " done";
       else if (i === level) { cls += st.stage === "fixing" ? " active" : " past"; current = true; }
       else if (i < level) cls += " past";
-      const item = el("div", { class: cls, role: "listitem", text: name });
+      const item = el("div", { class: cls, role: "listitem", text: name, title: LADDER_HINT[i] });
       if (current) item.setAttribute("aria-current", "step");
       lad.append(item);
     });
-    lad.hidden = st.stage === "not_gradable" || st.stage === "correct";
+    $("ladder-wrap").hidden = st.stage === "not_gradable" || st.stage === "correct";
 
     const ended = st.stage === "not_gradable";
     $("composer").hidden = ended;

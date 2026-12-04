@@ -136,6 +136,25 @@ def _student_texts(session: Session) -> List[str]:
 # ---------------------------------------------------------------------------
 
 
+def _normalise_positions(result: ReadResult, images: List[ProcessedImage]) -> None:
+    """Line positions must be fractions (0 = top of the photo, 1 = bottom). Vision models
+    sometimes answer on another scale (Gemini often uses 0-1000, sometimes pixels or
+    percentages); clamping those to 1 put every highlight below the photo."""
+    ys = [v for ln in result.lines for v in (ln.y_top, ln.y_bottom)]
+    if not ys or max(ys) <= 1.0:
+        return
+    biggest = max(ys)
+    for ln in result.lines:
+        if biggest > 1000:  # pixels of the photo that was sent
+            idx = min(max(ln.image_index, 0), max(len(images) - 1, 0))
+            scale = float(images[idx].height) if images else biggest
+        elif biggest > 100:  # 0-1000, the usual Gemini box scale
+            scale = 1000.0
+        else:  # percentages
+            scale = 100.0
+        ln.y_top, ln.y_bottom = ln.y_top / scale, ln.y_bottom / scale
+
+
 def read_photos(session: Session) -> ReadResult:
     content: List[Dict[str, Any]] = []
     for i, img in enumerate(session.images):
@@ -151,7 +170,8 @@ def read_photos(session: Session) -> ReadResult:
         timeout=150.0,
     )
     # Sanitise model output: unique sequential line numbers (photo highlights map by number),
-    # and geometry that never draws outside the photo.
+    # positions as fractions of the photo height, and geometry that never draws outside the photo.
+    _normalise_positions(result, session.images)
     for i, ln in enumerate(result.lines):
         ln.n = i + 1
         ln.image_index = min(max(ln.image_index, 0), max(len(session.images) - 1, 0))

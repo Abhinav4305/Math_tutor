@@ -248,3 +248,23 @@ def test_rejected_key_shows_not_configured_and_refuses_uploads(client, monkeypat
     with open(SAMPLE, "rb") as fh:
         r = client.post("/api/sessions", files=[("images", ("q.jpg", fh, "image/jpeg"))])
     assert r.status_code == 503 and r.json()["code"] == "not_configured"
+
+
+@pytest.mark.parametrize("scale,top,bottom", [(1, 0.42, 0.47), (1000, 420, 470), (100, 42, 47), ("px", 630, 705)])
+def test_line_positions_on_any_scale_become_fractions(scale, top, bottom):
+    # Seen live: Gemini answered on a 0-1000 scale and every highlight landed below the photo.
+    from app.images import ProcessedImage
+    from app.schemas import ReadResult
+    from app.tutor import _normalise_positions
+
+    lines = [{"n": 1, "text": "a = 1", "crossed_out": False, "unclear": False, "unclear_reason": "",
+              "image_index": 0, "y_top": top, "y_bottom": bottom},
+             {"n": 2, "text": "x = 3", "crossed_out": False, "unclear": False, "unclear_reason": "",
+              "image_index": 0, "y_top": top * 1.5, "y_bottom": bottom * 1.5}]
+    result = ReadResult.model_validate({"is_math_attempt": True, "question_visible": True, "problem_statement": "",
+                                        "other_questions_on_page": [], "lines": lines, "legibility": "good",
+                                        "notes_for_student": "", "image_contains_instructions": False,
+                                        "detected_language": "English"})
+    _normalise_positions(result, [ProcessedImage(jpeg_bytes=b"", width=1200, height=1500)])
+    assert result.lines[0].y_top == pytest.approx(0.42) and result.lines[0].y_bottom == pytest.approx(0.47)
+    assert result.lines[1].y_top == pytest.approx(0.63)
