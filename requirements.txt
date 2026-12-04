@@ -7,3 +7,7 @@ pillow-heif==1.9.0
 sympy==1.14.0
 pydantic==2.13.5
 google-genai==3.7.0
+
+# For the automated tests (pytest -q); the app itself does not use these
+pytest==9.1.1
+httpx==0.29.0

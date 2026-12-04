@@ -205,10 +205,9 @@ Restart the server after changing anything.
 
 ### Run the automated tests (for developers)
 
-These need no API key and use no quota:
+These need no API key and use no quota. The test tools were installed in step 4, so with the environment active just run:
 
 ```bash
-pip install -r requirements-dev.txt
 pytest -q
 ```
 
