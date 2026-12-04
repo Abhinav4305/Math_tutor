@@ -112,7 +112,7 @@ photo(s) ──► 1. READ        vision model transcribes VERBATIM (mistakes ke
 - **No database:** sessions live in memory, so they're lost on restart, and the app runs as a single process. Production would use Redis or a database.
 - **Two model calls per chat turn:** the checker and the tutor run one after the other. Measured with `gemini-3.5-flash-lite`: about 3 s to read a photo, about 11 s to diagnose and write the first hint, and about 7 s per chat reply.
 - **Free tier limits:** a free Gemini key allows 15 requests a minute and 500 a day per model, which covers one student at a time. A class needs billing enabled.
-- **Some hints fall back to a generic message.** When the tutor's draft would give away the answer (most often by working out the student's next step for them), the leak guard asks for a rewrite once, then sends a safe stock reply such as "Good. What is the next step?". In testing this happened in about 1 in 13 replies, mostly on the quadratic-formula sample.
+- **Some replies take a second draft.** When the tutor's draft would give away the answer (usually by working out the student's next step for them), the leak guard rejects it and tells the tutor why, and the tutor rewrites it. That adds a few seconds. Only if the rewrite also leaks does the student get a safe stock reply such as "Good. What is the next step?". In the latest test (64 replies) 4 drafts were rewritten and no stock replies were sent.
 - **Proofs and diagrams** can't be checked by SymPy, so they rely on the model alone.
 - **Highlight positions** are estimated by the vision model; the transcript list is the source of truth.
 - **The leak guard is heuristic.** It catches about 94% of a 50-case red-team set; it misses answers spelled out in words with arithmetic ("forty minus one") or as split digits.
@@ -139,7 +139,6 @@ static/             single-page frontend (vanilla JS), bundled KaTeX, sample pag
 scripts/make_samples.py   generates the synthetic notebook photos
 tests/              pytest suite (uses tests/fake_llm.py, a scripted offline stub)
 docs/               stress-test findings and how each was resolved (PDF)
-DEMO_SCRIPT.md      the two-student demo, step by step
 ```
 
 ## Credits
