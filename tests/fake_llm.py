@@ -1,4 +1,4 @@
-"""Scripted stand-in for the Claude API. TEST / OFFLINE-DEV ONLY.
+"""Scripted stand-in for the model API (Gemini or Claude). TEST / OFFLINE-DEV ONLY.
 
 It returns fixed, obviously-labelled outputs for the quadratic sample so the
 pipeline (policy, guards, API, UI) can be exercised without network access

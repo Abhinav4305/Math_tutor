@@ -1,14 +1,19 @@
 """Runtime configuration, read once from environment variables.
 
-Nothing secret lives in this file. The Anthropic API key is read by the SDK
-from ANTHROPIC_API_KEY; we only check whether it is present so the UI can
-tell the user clearly when the server is not configured.
+Nothing secret lives in this file. The API key is read from the environment
+(GEMINI_API_KEY or GOOGLE_API_KEY for Gemini, ANTHROPIC_API_KEY for Anthropic);
+we only check whether it is present so the UI can tell the user clearly when
+the server is not configured.
 """
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+
+
+def gemini_api_key() -> str:
+    return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
 
 
 def _int(name: str, default: int) -> int:
@@ -18,15 +23,33 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+# "gemini" (default), "anthropic", or "fake" (scripted stub used by tests / offline UI dev only).
+_BACKEND = os.environ.get("SEEKHO_LLM_BACKEND", "gemini").strip().lower()
+# gemini-2.5-flash is retired: Google now silently serves gemini-3.5-flash-lite for that name,
+# so we name the model that actually answers.
+_DEFAULT_MODEL = {"anthropic": "claude-opus-5-5"}.get(_BACKEND, "gemini-3.5-flash-lite")
+_EFFORTS = ("minimal", "low", "medium", "high")
+
+
+def _effort(name: str, default: str) -> str:
+    value = os.environ.get(name, default).strip().lower()
+    return value if value in _EFFORTS else default
+
+
 @dataclass(frozen=True)
 class Settings:
     # Model used for reading the photo and diagnosing the attempt (accuracy matters most).
-    model: str = os.environ.get("SEEKHO_MODEL", "claude-opus-5-5")
+    model: str = os.environ.get("SEEKHO_MODEL", _DEFAULT_MODEL)
     # Model used for every chat turn (checker + tutor). Same model by default;
     # point it at a faster model if latency matters more than quality.
-    chat_model: str = os.environ.get("SEEKHO_CHAT_MODEL", os.environ.get("SEEKHO_MODEL", "claude-opus-5-5"))
-    # "anthropic" (real model) or "fake" (scripted stub used by tests / offline UI dev only).
-    llm_backend: str = os.environ.get("SEEKHO_LLM_BACKEND", "anthropic")
+    chat_model: str = os.environ.get("SEEKHO_CHAT_MODEL", os.environ.get("SEEKHO_MODEL", _DEFAULT_MODEL))
+    llm_backend: str = _BACKEND
+    # How hard the model thinks at each stage: minimal / low / medium / high.
+    # More thinking = slower; reading and diagnosis need accuracy, chat turns need speed.
+    read_effort: str = _effort("SEEKHO_EFFORT_READ", "medium")
+    diagnose_effort: str = _effort("SEEKHO_EFFORT_DIAGNOSE", "high")
+    checker_effort: str = _effort("SEEKHO_EFFORT_CHECKER", "low")
+    tutor_effort: str = _effort("SEEKHO_EFFORT_TUTOR", "low")
 
     max_upload_mb: int = _int("SEEKHO_MAX_UPLOAD_MB", 10)
     max_images: int = _int("SEEKHO_MAX_IMAGES", 3)
@@ -58,7 +81,9 @@ class Settings:
     def llm_configured(self) -> bool:
         if self.llm_backend == "fake":
             return True
-        return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+        if self.llm_backend == "anthropic":
+            return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+        return bool(gemini_api_key())
 
     @property
     def max_request_bytes(self) -> int:

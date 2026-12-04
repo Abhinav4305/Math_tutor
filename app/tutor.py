@@ -147,7 +147,7 @@ def read_photos(session: Session) -> ReadResult:
         messages=[{"role": "user", "content": content}],
         output_model=ReadResult,
         model=settings.model,
-        effort="medium",
+        effort=settings.read_effort,
         timeout=150.0,
     )
     # Sanitise model output: unique sequential line numbers (photo highlights map by number),
@@ -197,7 +197,7 @@ def _diagnose(session: Session, extra_note: str = "") -> Diagnosis:
         messages=[{"role": "user", "content": body}],
         output_model=Diagnosis,
         model=settings.model,
-        effort="high",
+        effort=settings.diagnose_effort,
         timeout=180.0,
     )
 
@@ -502,7 +502,7 @@ def _check_turn(session: Session, text: str, image: Optional[ProcessedImage]) ->
         messages=[{"role": "user", "content": content}],
         output_model=TurnCheck,
         model=settings.chat_model,
-        effort="low",
+        effort=settings.checker_effort,
         timeout=60.0,
     )
 
@@ -830,17 +830,19 @@ def _tutor_turn(session: Session, move: str, note: str = "") -> str:
     if move == "SHOW_STEP" and session.diagnosis and session.diagnosis.corrected_step_hint:
         photo_ctx.append(session.diagnosis.corrected_step_hint)  # the hint itself is allowed
 
+    leak = None
     for attempt in range(2):
         extra = "" if attempt == 0 else (
-            "\nYour previous draft gave away the final answer, or a value equal to it, or the corrected line too early. "
-            "Rewrite the message for the same move without stating any final value. If you used an example, "
-            "choose different numbers whose result is not the same as the student's answer."
+            f"\nYour previous draft was rejected because it {leak}. "
+            "Rewrite the message for the same move. Do not work out, evaluate or split into cases anything the student has "
+            "not written yet, and do not state any value it would give: ask the student to do that step. If you used an "
+            "example, choose different numbers that do not appear in the student's question or work."
         )
         reply = llm.text(
             system=TUTOR_SYSTEM,
             messages=messages + [{"role": "system", "content": instructions + extra}],
             model=settings.chat_model,
-            effort="low",
+            effort=settings.tutor_effort,
             timeout=60.0,
         )
         if answer_may_be_shown and not corrected:

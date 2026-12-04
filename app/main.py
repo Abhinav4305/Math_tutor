@@ -232,7 +232,11 @@ def _rate_limit(request: Request, cost: int = 1) -> Optional[JSONResponse]:
 
 def _require_llm() -> Optional[JSONResponse]:
     if not settings.llm_configured:
-        log.error("ANTHROPIC_API_KEY is not set")
+        log.error(
+            "API key is not set for backend %r (%s)",
+            settings.llm_backend,
+            "ANTHROPIC_API_KEY" if settings.llm_backend == "anthropic" else "GEMINI_API_KEY or GOOGLE_API_KEY",
+        )
         return _error(503, "The tutor isn't set up yet. Please try again later.", "not_configured")
     return None
 

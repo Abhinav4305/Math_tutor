@@ -14,11 +14,13 @@ Requires Python 3.10+.
 git clone <this-repo> && cd <repo-folder>
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env        # then put your Anthropic API key in .env
+cp .env.example .env        # then put your Gemini API key in .env (GEMINI_API_KEY)
 python run.py               # http://localhost:8000
 ```
 
 No photo handy? Open **"Try a sample notebook page"** on the first screen.
+
+**Gemini free tier limits.** A free AI Studio key allows about 15 requests a minute and 500 a day per model. One photo plus a short conversation uses roughly 8 to 15 requests, so the free tier covers one student at a time and about 40 to 60 problems a day. For a class, enable billing on the Google Cloud project behind the key.
 
 Run the tests (offline, no API key needed):
 
@@ -28,6 +30,25 @@ pytest -q
 ```
 
 Configuration (all optional except the key) is documented in `.env.example`. Use `python run.py` rather than plain `uvicorn`: it only trusts `X-Forwarded-For` when `SEEKHO_TRUST_PROXY=1`, so clients cannot fake their IP to dodge the rate limit.
+
+### Model and settings
+
+The tutor runs on **Google Gemini** by default (`SEEKHO_LLM_BACKEND=gemini`, key in `GEMINI_API_KEY`).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SEEKHO_MODEL` | `gemini-3.5-flash-lite` | Reads the photo and diagnoses the attempt |
+| `SEEKHO_CHAT_MODEL` | same as `SEEKHO_MODEL` | Every chat turn (checker + tutor) |
+| `SEEKHO_EFFORT_READ` | `medium` | Thinking depth when reading the photo |
+| `SEEKHO_EFFORT_DIAGNOSE` | `high` | Thinking depth when diagnosing |
+| `SEEKHO_EFFORT_CHECKER` | `low` | Thinking depth when judging the student's reply |
+| `SEEKHO_EFFORT_TUTOR` | `low` | Thinking depth when writing the tutor's reply |
+
+Thinking depth is `minimal`, `low`, `medium` or `high`. Less thinking gives faster replies. If a model does not accept `minimal`, the call falls back to `low`.
+
+Why `gemini-3.5-flash-lite`: Google has retired `gemini-2.5-flash` and now serves `gemini-3.5-flash-lite` for that name, so the app names the model that actually answers. In testing it was both accurate and the fastest model available on the key; newer Gemini models were 5 to 10 times slower and often overloaded.
+
+Claude is still supported: set `SEEKHO_LLM_BACKEND=anthropic` and `ANTHROPIC_API_KEY` (default model `claude-opus-5-5`).
 
 ---
 
@@ -87,11 +108,13 @@ photo(s) ──► 1. READ        vision model transcribes VERBATIM (mistakes ke
 ### Known limitations
 
 - **No database:** sessions live in memory, so they're lost on restart, and the app runs as a single process. Production would use Redis or a database.
-- **Two model calls per chat turn:** the checker and the tutor run one after the other, so expect a few seconds per reply. `SEEKHO_CHAT_MODEL` can point at a faster model.
+- **Two model calls per chat turn:** the checker and the tutor run one after the other. Measured with `gemini-3.5-flash-lite`: about 3 s to read a photo, about 11 s to diagnose and write the first hint, and about 7 s per chat reply.
+- **Free tier limits:** a free Gemini key allows 15 requests a minute and 500 a day per model, which covers one student at a time. A class needs billing enabled.
+- **Some hints fall back to a generic message.** When the tutor's draft would give away the answer (most often by working out the student's next step for them), the leak guard asks for a rewrite once, then sends a safe stock reply such as "Good. What is the next step?". In testing this happened in about 1 in 13 replies, mostly on the quadratic-formula sample.
 - **Proofs and diagrams** can't be checked by SymPy, so they rely on the model alone.
 - **Highlight positions** are estimated by the vision model; the transcript list is the source of truth.
 - **The leak guard is heuristic.** It catches about 94% of a 50-case red-team set; it misses answers spelled out in words with arithmetic ("forty minus one") or as split digits.
-- **Untested here:** the real-model behaviour (reading accuracy, hint quality, latency). The automated tests and stress tests use a scripted stub.
+- **Tested on synthetic pages only:** on 23 generated notebook pages (all error types, correct work, a word problem and a Hindi page), Gemini diagnosed 39 of 39 runs correctly and read 148 of 149 lines exactly. Real handwriting is messier, so check with real photos too. The automated tests and stress tests use a scripted stub.
 
 ---
 
@@ -103,7 +126,7 @@ app/
   tutor.py          pipeline: read → diagnose+verify+overrules → policy (decide) → tutor turn + leak guard
   prompts.py        system prompts for READER / DIAGNOSER / CHECKER / TUTOR
   schemas.py        Pydantic schemas (structured model outputs + API payloads)
-  llm.py            Anthropic SDK wrapper (structured outputs, refusal fallback, timeouts, error mapping)
+  llm.py            model wrappers: Gemini (default) and Anthropic (structured outputs, timeouts, error mapping)
   verifier.py       sandboxed child-process runner for SymPy (partial results, concurrency cap)
   verifier_core.py  safe parsing, school-maths tolerant checks, answer comparison, leak scan
   guard.py          answer-leak guard (sandboxed value scan + fallback)
@@ -119,7 +142,8 @@ DEMO_SCRIPT.md      the two-student demo, step by step
 
 ## Credits
 
-- [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python) (MIT): Claude API client
+- [Google Gen AI SDK](https://github.com/googleapis/python-genai) (Apache-2.0): Gemini API client
+- [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python) (MIT): Claude API client (optional backend)
 - [FastAPI](https://fastapi.tiangolo.com/) (MIT), [Uvicorn](https://www.uvicorn.org/) (BSD-3), python-dotenv (BSD-3)
 - [SymPy](https://www.sympy.org/) (BSD-3): symbolic verification
 - [Pillow](https://python-pillow.org/) (MIT-CMU), [pillow-heif](https://github.com/bigcat88/pillow_heif) (BSD-3): image handling

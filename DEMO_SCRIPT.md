@@ -1,6 +1,6 @@
 # Demo script (≤ 5 minutes)
 
-Record with the real model (`ANTHROPIC_API_KEY` set). Never record in `SEEKHO_LLM_BACKEND=fake` mode: the yellow banner shows when the stub is on. Use a **real handwritten photo** for at least one student; the bundled samples are synthetic.
+Record with the real model (`GEMINI_API_KEY` set). Never record in `SEEKHO_LLM_BACKEND=fake` mode: the yellow banner shows when the stub is on. Use a **real handwritten photo** for at least one student; the bundled samples are synthetic.
 
 Model replies vary between runs. Rehearse each path 2–3 times, and keep the take where the AI behaves as below.
 
