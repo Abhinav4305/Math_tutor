@@ -43,7 +43,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from .config import settings
 from .images import ImageRejected, process_upload
-from .llm import LLMError
+from .llm import LLMError, setup_problem, verify_setup
 from .schemas import ConfirmRequest, LanguageRequest
 from .store import StoreFull, limiter, store
 from .tutor import (
@@ -87,6 +87,23 @@ async def run_llm(fn, *args):
         return await loop.run_in_executor(_pool(), partial(fn, *args))
 
 
+async def _verify_llm() -> None:
+    """Check the API key and model names once, in the background (no generation quota used)."""
+    try:
+        problem = await run_in_threadpool(verify_setup)
+    except Exception as e:  # noqa: BLE001 - never let the check take the server down
+        log.warning("model setup check failed to run: %s", e)
+        return
+    if problem:
+        log.error("model setup rejected by %s: %s. Fix the key or model in .env and restart.", settings.llm_backend, problem)
+    else:
+        log.info("model setup ok: key accepted, models %s found", ", ".join(dict.fromkeys([settings.model, settings.chat_model])))
+
+
+def _llm_ready() -> bool:
+    return settings.llm_configured and setup_problem() is None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _llm_pool
@@ -94,7 +111,10 @@ async def lifespan(app: FastAPI):
     # Start the SymPy fork server now so the first student does not wait for it.
     await run_in_threadpool(run_check, "compare_answers", {"student_answer": [], "reference_answer": []}, 20)
     log.info("ready: backend=%s model=%s chat_model=%s llm_configured=%s", settings.llm_backend, settings.model, settings.chat_model, settings.llm_configured)
+    check_task = asyncio.create_task(_verify_llm()) if settings.llm_configured else None
     yield
+    if check_task is not None:
+        check_task.cancel()
     if _llm_pool is not None:
         _llm_pool.shutdown(wait=False, cancel_futures=True)
         _llm_pool = None
@@ -231,6 +251,8 @@ def _rate_limit(request: Request, cost: int = 1) -> Optional[JSONResponse]:
 
 
 def _require_llm() -> Optional[JSONResponse]:
+    if settings.llm_configured and setup_problem():
+        return _error(503, "The tutor isn't set up yet. Please try again later.", "not_configured")
     if not settings.llm_configured:
         log.error(
             "API key is not set for backend %r (%s)",
@@ -268,7 +290,7 @@ async def index():
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "llm_configured": settings.llm_configured, "backend": settings.llm_backend}
+    return {"ok": True, "llm_configured": _llm_ready(), "backend": settings.llm_backend}
 
 
 @app.post("/api/sessions")

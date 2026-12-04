@@ -641,8 +641,17 @@ def decide(st: TutorState, check: TurnCheck, answer_match: Optional[bool]) -> Tu
         return st, "DISCUSS_DISPUTE", note
     if check.fix_status in ("correct", "partially_correct") and intent in ("attempted_fix", "explanation", "other"):
         st.continue_rung, st.max_rung_turns = 0, 0
+        st.what_next_asked = False
         st.last_move = "CONTINUE"
         return st, "CONTINUE", note
+    if intent == "asks_what_next" and not st.what_next_asked:
+        # Asking for direction is not being stuck: say plainly what the next step is, once, without climbing.
+        st.what_next_asked = True
+        st.last_move = "CONTINUE"
+        return st, "CONTINUE", note + (
+            " The student asked what to do next. Tell them plainly, in words, which step comes next (no result), "
+            "and ask them to write it."
+        )
     if intent == "question_about_concept":
         st.last_move = "CONCEPT"
         return st, "CONCEPT", note + " Answer their concept question briefly, then return to the next step."

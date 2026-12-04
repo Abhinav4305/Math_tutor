@@ -158,3 +158,14 @@ def test_partial_count_resets_on_incorrect():
     st, _, _ = decide(fixing(), chk(fix_status="partially_correct"), None)
     st, _, _ = decide(st, chk(fix_status="incorrect"), None)
     assert st.partial_count == 0
+
+
+def test_what_next_after_a_fix_explains_the_next_step_once_then_escalates():
+    st, move, _ = decide(fixing(), chk(student_intent="attempted_fix", fix_status="correct", understanding_evidence="explained_why"), None)
+    assert (st.stage, move) == ("continue", "CONTINUE")
+    st, move, note = decide(st, chk(student_intent="asks_what_next", fix_status="not_attempted"), None)
+    assert move == "CONTINUE" and st.continue_rung == 0 and "what to do next" in note
+    st, move, _ = decide(st, chk(student_intent="asks_what_next", fix_status="not_attempted"), None)
+    assert move == "FOCUS" and st.continue_rung == 1  # asking again without trying: help more
+    st, move, _ = decide(st, chk(student_intent="attempted_fix", fix_status="correct"), None)
+    assert move == "CONTINUE" and not st.what_next_asked  # progress resets it for the next step

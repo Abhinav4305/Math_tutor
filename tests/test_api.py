@@ -238,3 +238,13 @@ def test_new_session_refused_rather_than_evicting_active_students(client, monkey
 def test_health_reveals_no_counts_and_no_openapi(client):
     assert set(client.get("/api/health").json()) == {"ok", "llm_configured", "backend"}
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_rejected_key_shows_not_configured_and_refuses_uploads(client, monkeypatch):
+    import app.llm as llm_mod
+
+    monkeypatch.setattr(llm_mod, "_setup_problem", "API key not valid")
+    assert client.get("/api/health").json()["llm_configured"] is False
+    with open(SAMPLE, "rb") as fh:
+        r = client.post("/api/sessions", files=[("images", ("q.jpg", fh, "image/jpeg"))])
+    assert r.status_code == 503 and r.json()["code"] == "not_configured"

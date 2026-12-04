@@ -44,6 +44,8 @@ The tutor runs on **Google Gemini** by default (`SEEKHO_LLM_BACKEND=gemini`, key
 | `SEEKHO_EFFORT_CHECKER` | `low` | Thinking depth when judging the student's reply |
 | `SEEKHO_EFFORT_TUTOR` | `low` | Thinking depth when writing the tutor's reply |
 
+On start-up the server checks the key and model names with Google (a model lookup, which uses no quota) and logs the result. If either is rejected, the page shows "The tutor isn't set up yet" and uploads are refused at once, so a wrong key is caught before a student waits on it.
+
 Thinking depth is `minimal`, `low`, `medium` or `high`. Less thinking gives faster replies. If a model does not accept `minimal`, the call falls back to `low`.
 
 Why `gemini-3.5-flash-lite`: Google has retired `gemini-2.5-flash` and now serves `gemini-3.5-flash-lite` for that name, so the app names the model that actually answers. In testing it was both accurate and the fastest model available on the key; newer Gemini models were 5 to 10 times slower and often overloaded.
@@ -82,7 +84,7 @@ photo(s) ──► 1. READ        vision model transcribes VERBATIM (mistakes ke
    `LOCATE → FOCUS → CONCEPT (counterexample) → PARALLEL EXAMPLE (different numbers) → SHOW STEP (only that one line)`
 
    - **Escalation:** each non-progress turn climbs one rung, and rungs are never skipped.
-   - **No escalation for:** off-topic messages, a concept question (which jumps straight to CONCEPT), or a student disputing the diagnosis.
+   - **No escalation for:** off-topic messages, a concept question (which jumps straight to CONCEPT), a student disputing the diagnosis, or a first "what do I do next?" after a fix (the tutor names the next step instead).
    - **Checking understanding:** a fix with no reasoning gets a "why?". Typing the textbook answer without fixing the flagged line is not "done".
    - **Ending:** only SymPy-verified answers end the problem.
    - **Student who gets it quickly:** LOCATE → fix with a reason → continue → done, about 3 turns.

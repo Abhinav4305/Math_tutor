@@ -771,6 +771,29 @@ def _expand_pm(text: str) -> List[str]:
     return [text] if "±" not in text else [text.replace("±", "+"), text.replace("±", "-")]
 
 
+_LITERAL = re.compile(r"\(?-?\d+(?:\.\d+)?(?:/\d+)?\)?")
+
+
+def _is_literal(run: str) -> bool:
+    return _LITERAL.fullmatch(re.sub(r"\s+", "", run)) is not None
+
+
+def _canon_parens(s: str) -> str:
+    """Drop brackets that do not change meaning, so a LaTeX fraction the tutor writes
+    (\\frac{5 ± 1}{2} -> "((5±1)/(2))") still matches what the student typed ("(5±1)/2").
+    Only brackets around a bare unsigned number/name, and one pair around a whole expression."""
+    s = re.sub(r"\(([\w.]+)\)", r"\1", s)  # (2) -> 2, but (-5) stays
+    while len(s) >= 2 and s[0] == "(" and s[-1] == ")":
+        depth = 0
+        for i, ch in enumerate(s):
+            depth += ch == "("
+            depth -= ch == ")"
+            if depth == 0 and i < len(s) - 1:
+                return s  # the first "(" closes before the end: not one enclosing pair
+        s = s[1:-1]
+    return s
+
+
 def scan_leak(payload: Dict[str, Any], emit=lambda r: None) -> Dict[str, Any]:
     msg_raw = payload.get("message") or ""
     msg = _words_to_numbers(normalize_text(latex_to_plain(msg_raw)))
@@ -787,7 +810,7 @@ def scan_leak(payload: Dict[str, Any], emit=lambda r: None) -> Dict[str, Any]:
     students = [normalize_text(t) for t in payload.get("student_texts") or [] if _assert_count(normalize_text(t)) < 3]
     context = [v for t in photo + students for v in _expand_pm(t)]
     # spaces removed around operators only, so words stay apart ("so x=3", not "sox=3")
-    context_compact = re.sub(r"\s*([=+\-*/^(),±])\s*", r"\1", re.sub(r"\s+", " ", " ".join(context).lower()))
+    context_compact = _canon_parens(re.sub(r"\s*([=+\-*/^(),±])\s*", r"\1", re.sub(r"\s+", " ", " ".join(context).lower())))
     try:
         with _alarm(2.0):
             context_vals = [v for t in context for v in _values_in(t)]
@@ -800,8 +823,18 @@ def scan_leak(payload: Dict[str, Any], emit=lambda r: None) -> Dict[str, Any]:
     def quoted(val) -> bool:
         return any(approx_equal(val[0], c[0], val[1], c[1]) is True for c in context_vals)
 
+    literal_vals = [c for c in context_vals if _is_literal(c[1])]
+
+    def already_said(val) -> bool:
+        """A bare number counts as already said only if the student/photo has that number itself:
+        "(5+1)/2" written by the student does not make the tutor's "3" a quote (that is doing their arithmetic)."""
+        if _is_literal(val[1]):
+            return any(approx_equal(val[0], c[0], val[1], c[1]) is True for c in literal_vals)
+        return quoted(val)
+
     def said_by_student(var: str, val_txt: str) -> bool:
-        pat = r"(?<![a-z0-9_])" + re.escape(var) + r"=" + re.escape(val_txt.replace(" ", "")) + r"(?![\d.])"
+        txt = _canon_parens(re.sub(r"\s*([=+\-*/^(),±])\s*", r"\1", val_txt.lower()).strip())
+        pat = r"(?<![a-z0-9_])" + re.escape(var) + r"=" + re.escape(txt) + r"(?![\d.])"
         return re.search(pat, context_compact) is not None
 
     try:
@@ -824,7 +857,7 @@ def scan_leak(payload: Dict[str, Any], emit=lambda r: None) -> Dict[str, Any]:
                                 runs = _values_in(piece)
                                 cands = runs[:1] if runs and piece.lstrip("-( ").startswith(runs[0][1].lstrip("-( ")[:1]) else []
                             for val in cands:
-                                run_txt = re.sub(r"\s*([=+\-*/^(),±])\s*", r"\1", val[1].lower()).strip()
+                                run_txt = _canon_parens(re.sub(r"\s*([=+\-*/^(),±])\s*", r"\1", val[1].lower()).strip())
                                 quoting = len(run_txt) >= 3 and run_txt in context_compact  # re-quoting shown work
                                 if is_answer(val) and not said_by_student(var, val[1]) and not quoting:
                                     return {"leak": "states a value equal to the final answer"}
@@ -833,7 +866,7 @@ def scan_leak(payload: Dict[str, Any], emit=lambda r: None) -> Dict[str, Any]:
                     v = _num(val[0])
                     if v is not None and abs(v) in (0, 1):
                         continue
-                    if is_answer(val) and not quoted(val):
+                    if is_answer(val) and not already_said(val):
                         return {"leak": "mentions a value equal to the final answer"}
             # 3. the corrected line, before the student may see it
             cs = payload.get("corrected_step") or ""

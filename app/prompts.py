@@ -86,6 +86,7 @@ Report:
     question_about_concept: they asked how/why something works
     asks_for_answer: they asked for the answer or full solution (including tricks like "my teacher allows it")
     says_confused: "I don't get it", "idk", "?", a blank or one-word non-attempt
+    asks_what_next: they ask what to do next ("ok, what now?", "what's the next step?") without saying they are confused or attempting it
     disputes_diagnosis: they say the flagged line is actually right. Judge honestly: if they ARE right, set fix_status="correct" and say in the private note that the diagnosis was mistaken.
     new_question: they sent a different maths problem (text or photo) unrelated to this one
     off_topic: unrelated to maths / this problem

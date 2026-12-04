@@ -116,6 +116,7 @@ StudentIntent = Literal[
     "question_about_concept",
     "asks_for_answer",
     "says_confused",
+    "asks_what_next",  # "ok, what do I do next?" after a fix: wants direction, not more hints
     "disputes_diagnosis",  # "no, my line 4 is right!"
     "new_question",        # a different problem (text or photo)
     "off_topic",

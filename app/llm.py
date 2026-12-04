@@ -38,6 +38,10 @@ class LLMError(RuntimeError):
         self.status = status
 
 
+class _SetupProblem(Exception):
+    pass
+
+
 _SETUP_MSG = "The tutor isn't set up correctly right now. Please tell your teacher or try again later."
 _REFUSAL_MSG = "The tutor couldn't help with this one. Please try a different question."
 
@@ -196,6 +200,24 @@ class GeminiLLM:
 
     # -- public API --------------------------------------------------------
 
+    def check_setup(self, models: List[str]) -> Optional[str]:
+        errors = self._errors
+
+        def definitive(e: Exception) -> bool:
+            code = getattr(e, "code", 0) or 0
+            return code in (401, 403, 404) or (code == 400 and "api key" in str(e).lower())
+
+        def lookup(m: str) -> None:
+            try:
+                self.client.models.get(model=m, config=self._types.GetModelConfig(
+                    http_options=self._types.HttpOptions(timeout=10000)))
+            except errors.APIError as e:
+                if definitive(e):
+                    raise _SetupProblem(str(e)) from e
+                raise
+
+        return _check_models(lookup, (_SetupProblem,), models)
+
     def parse(
         self,
         *,
@@ -242,6 +264,19 @@ class GeminiLLM:
         if not out:
             raise LLMError("The tutor gave an empty reply. Please try again.", 502, "empty text")
         return out
+
+
+def _check_models(lookup, auth_errors, models) -> Optional[str]:
+    """Look each model up (free: no generation quota). Returns a problem only if the
+    service definitively rejects the key or the model name; network trouble is not a verdict."""
+    for m in dict.fromkeys(models):
+        try:
+            lookup(m)
+        except auth_errors as e:
+            return f"{m}: {e}"[:300]
+        except Exception as e:  # noqa: BLE001 - offline, timeout, 5xx: cannot tell, so do not block
+            log.warning("could not verify model %s at startup (%s: %s)", m, type(e).__name__, str(e)[:200])
+    return None
 
 
 class AnthropicLLM:
@@ -292,6 +327,14 @@ class AnthropicLLM:
         return resp
 
     # -- public API --------------------------------------------------------
+
+    def check_setup(self, models: List[str]) -> Optional[str]:
+        a = self._anthropic
+        return _check_models(
+            lambda m: self.client.models.retrieve(m, timeout=10.0),
+            (a.AuthenticationError, a.PermissionDeniedError, a.NotFoundError),
+            models,
+        )
 
     def parse(
         self,
@@ -346,6 +389,20 @@ class AnthropicLLM:
 
 
 _llm = None
+_setup_problem: Optional[str] = None  # set at startup if the key or model was rejected
+
+
+def setup_problem() -> Optional[str]:
+    return _setup_problem
+
+
+def verify_setup() -> Optional[str]:
+    """Called once at startup. Checks the key and model names without using generation quota."""
+    global _setup_problem
+    llm = get_llm()
+    check = getattr(llm, "check_setup", None)
+    _setup_problem = check([settings.model, settings.chat_model]) if check else None
+    return _setup_problem
 
 
 def get_llm():

@@ -50,6 +50,7 @@ class TutorState:
     stuck_turns: int = 0  # total non-progress turns
     continue_rung: int = 0  # escalation while working on the steps after the fix
     max_rung_turns: int = 0  # turns spent at the top of the continue ladder
+    what_next_asked: bool = False  # "what next?" answered once at this step without escalating
     next_step_hint: str = ""
     answer_reached: bool = False  # student stated the right answer before fixing the line
     pending_errors: List[Dict[str, Any]] = field(default_factory=list)  # other independent mistakes in the photo

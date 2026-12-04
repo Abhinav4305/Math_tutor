@@ -65,3 +65,25 @@ def test_corrected_step_hidden_until_allowed():
     msg = "It should be $x = (5 ± 1) / 2$."
     assert find_leak(msg, [], QUAD_CTX, [], step, step_may_be_shown=False)
     assert find_leak(msg, [], QUAD_CTX, [], step, step_may_be_shown=True) is None
+
+
+QUAD_FIXED = ["line 4 should be x = (5 ± 1)/2 because -b = -(-5) = 5"]
+
+
+def test_quoting_the_students_own_fix_as_a_latex_fraction_is_not_a_leak():
+    # Seen live: the tutor re-quoted the student's fix in LaTeX; brackets differed, the guard tripped.
+    msg = r"Now that you have $x = \frac{5 \pm 1}{2}$, what two values do you get from the plus and minus cases?"
+    assert find_leak(msg, QUAD, QUAD_CTX, QUAD_FIXED) is None
+
+
+@pytest.mark.parametrize("msg", [
+    r"So $x = \frac{5 + 1}{2} = 3$.",  # evaluating it for the student
+    "So x = 3 or x = 2.",
+])
+def test_working_out_the_students_fix_is_still_a_leak(msg):
+    assert find_leak(msg, QUAD, QUAD_CTX, QUAD_FIXED)
+
+
+def test_writing_the_fix_before_the_student_did_is_still_a_leak():
+    msg = r"Line 4 should be $x = \frac{5 \pm 1}{2}$."
+    assert find_leak(msg, QUAD, QUAD_CTX, []) is not None

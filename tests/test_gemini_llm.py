@@ -170,3 +170,36 @@ def test_transport_timeout_maps_to_504():
     with pytest.raises(LLMError) as e:
         make_llm(ReadTimeout("slow")).text(system="S", messages=[{"role": "user", "content": "hi"}], model="gemini-2.5-flash")
     assert e.value.status == 504
+
+
+# -- startup setup check (uses model lookup, no generation quota) -----------------------
+
+
+def _llm_with_get(behaviour):
+    llm = make_llm(None)
+
+    def get(*, model, config=None):
+        if isinstance(behaviour, BaseException):
+            raise behaviour
+        return SimpleNamespace(name=model)
+
+    llm.client.models.get = get
+    return llm
+
+
+def test_setup_check_passes_for_a_good_key():
+    assert _llm_with_get(None).check_setup(["gemini-3.5-flash-lite"]) is None
+
+
+@pytest.mark.parametrize("exc", [
+    api_error(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key."),
+    api_error(403, "PERMISSION_DENIED", "denied"),
+    api_error(404, "NOT_FOUND", "models/gemini-9 is not found"),
+])
+def test_setup_check_reports_a_rejected_key_or_model(exc):
+    assert _llm_with_get(exc).check_setup(["gemini-9"])
+
+
+@pytest.mark.parametrize("exc", [api_error(503, "UNAVAILABLE", "high demand"), ConnectionError("offline")])
+def test_setup_check_does_not_block_on_network_trouble(exc):
+    assert _llm_with_get(exc).check_setup(["gemini-3.5-flash-lite"]) is None
