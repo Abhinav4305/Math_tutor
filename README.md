@@ -4,6 +4,8 @@ A web app for Class 10 maths. Upload a photo of a question and your handwritten 
 
 It runs on your own computer and uses Google's Gemini AI. A free Gemini key is enough to try it.
 
+**▶ Demo video:** [Watch on Google Drive](https://drive.google.com/file/d/1Rv30r8Z6KyyPesBSe3Dbjd7PakoyVyMy/view?usp=sharing)
+
 ---
 
 ## What you need
