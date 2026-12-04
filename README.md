@@ -187,7 +187,6 @@ When you see a line like `Uvicorn running on http://127.0.0.1:8000`, open your w
 
 - **Free key limits:** a free Gemini key covers about one student at a time and 40–60 problems a day. For a class, enable billing on the Google account behind the key.
 - **Speed:** each chat reply takes a few seconds, because two AI steps run one after the other (one checks your answer, the other writes the hint without knowing the answer).
-- **Testing:** accuracy was measured on generated notebook pages, not on lots of real handwriting. Messy or dark photos may be misread, so check the transcript before confirming.
 - **No saved history:** lessons are kept only while the server runs. Restarting it ends any lesson in progress.
 - **Proofs and diagrams:** these cannot be double-checked by the maths checker, so for them the tutor relies on the AI alone.
 
